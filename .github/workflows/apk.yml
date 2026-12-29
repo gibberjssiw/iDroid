@@ -137,11 +137,6 @@ jobs:
           if-no-files-found: error
 
   build:
-    needs: [ios-kept, ios]
-    # ios skipped is the kept parts found; without this a skipped need skips this.
-    if: >-
-      !cancelled() && needs.ios-kept.result == 'success'
-      && (needs.ios.result == 'success' || needs.ios.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     outputs:
@@ -328,6 +323,27 @@ jobs:
           else
             echo "::warning::no ANDROID_KEYSTORE secret: signed with a key made for this run"
           fi
+      - name: Import prebuilt iOS guest parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download beta -R tiann/iDroid -p "idroid-beta.apk" -O /tmp/up.apk
+          mkdir -p /tmp/up build/camera build/guest-airplay build/guest-audio build/guest-audio-mac build/guest-gamepad build/guest-daemon/idroid-daemon build/guest-daemon/idroid-daemon-tvos build/guest-hooks/5platform build/native-clock-phone build/native-clock-watch build/daemons-mac build/guest-installer/idroid-mac-input build/guest-location/idroid-location-mac build/guest-installer/share
+          unzip -q /tmp/up.apk "assets/*" -d /tmp/up
+          cp -rn /tmp/up/assets/camera/* build/camera/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/airplay/* build/guest-airplay/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/audio/* build/guest-audio/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/audio-mac/* build/guest-audio-mac/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/gamepad/* build/guest-gamepad/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/daemons/* build/guest-daemon/idroid-daemon/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/daemons-tv/* build/guest-daemon/idroid-daemon-tvos/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/hooks-5platform/* build/guest-hooks/5platform/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/native-clock-phone/* build/native-clock-phone/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/native-clock-watch/* build/native-clock-watch/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/daemons-mac/* build/daemons-mac/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/daemons-mac/idroid-mac-input build/guest-installer/idroid-mac-input/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/daemons-mac/idroid-location-mac build/guest-location/idroid-location-mac/ 2>/dev/null || true
+          cp -rn /tmp/up/assets/share/* build/guest-installer/share/ 2>/dev/null || true
 
       - name: APK
         id: apk
